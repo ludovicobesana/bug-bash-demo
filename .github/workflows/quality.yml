@@ -12,7 +12,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -20,5 +20,52 @@ jobs:
       - name: Bash syntax
         shell: bash
         run: git ls-files -z '*.sh' | xargs -0 -r -n 1 bash -n
+      - name: ShellCheck
+        shell: bash
+        run: git ls-files -z '*.sh' | xargs -0 -r shellcheck
+      - name: Install pinned actionlint
+        run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.11
+      - name: Actionlint
+        run: |
+          "$(go env GOPATH)/bin/actionlint"
       - name: Regression tests with fake GitHub CLI
         run: python3 -m unittest discover -s tests -v
+
+  release:
+    # Publishing is never allowed in a PR, fork or manual run.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'ludovicobesana/bug-bash-demo'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-version
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Publish version if absent
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(cat VERSION)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+          # Never publish against an existing, potentially unrelated tag.
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "Tag $tag already exists without a release; inspect manually." >&2
+            exit 1
+          else
+            status=$?
+            [[ "$status" == 2 ]] || exit "$status"
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Bug Bash Demo $tag" \
+            --notes-file CHANGELOG.md
