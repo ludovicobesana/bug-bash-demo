@@ -1,1 +1,5 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Bug Bash Playbook
+    url: https://www.ludovicobesana.com/resources/bug-bash-playbook
+    about: Read the companion guide before planning or facilitating your Bug Bash.
