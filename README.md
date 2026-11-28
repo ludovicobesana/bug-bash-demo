@@ -1,100 +1,134 @@
-# Bug Bash on GitHub: a decision-focused demo
+# Bug Bash Demo
 
-This repository is a small, runnable demonstration of how to configure GitHub for a decision-focused Bug Bash.
+A practical, decision-focused Bug Bash workflow using GitHub Issues, issue forms and GitHub Actions.
 
-It is intentionally not a dashboard or a ticket factory. A Bug Bash is useful when a team needs to investigate a meaningful uncertainty with perspectives it does not otherwise have. GitHub is the shared record for the resulting evidence, triage, and decisions.
+**Start with the [Bug Bash Playbook by Ludovico Besana](https://www.ludovicobesana.com/resources/bug-bash-playbook).** It is the companion resource for this repository.
 
-## What this demo configures
+This repository demonstrates the process, not a checkout implementation. The payment scenario, findings and decisions are teaching examples, not verified production incidents.
 
-- A GitHub Issue Form that captures a **finding**, not only a defect.
-- Labels that keep findings visible until a human triage decision is made.
-- A conservative GitHub Action that posts a triage checklist. It does not create bugs, set priority, close issues, or accept risk automatically.
-- A risk map, charter library, and decision-record template for the demo scenario.
+## Why this project exists
 
-## The model
+A Bug Bash should reduce uncertainty and improve a decision, not maximise bug count. Capture observations, investigate risk, and turn material findings into durable protections.
 
-```text
-Production signals
-        ↓
-Risk map → Charter → Finding → Triage decision → Permanent protection
-                                                       ↓
-                                          test | code | design | telemetry |
-                                          requirement | monitoring | accepted risk
+```mermaid
+flowchart LR
+    A[Production signals] --> B[Risk map]
+    B --> C[Charter]
+    C --> D[Finding]
+    D --> E[Human triage]
+    E --> F[Decision and durable protection]
+    F --> B
 ```
 
-The output is not “how many bugs did we find?” The output is a decision and, where appropriate, a permanent protection.
+GitHub provides a shared record. Automation supports the process without deciding severity, assigning responsibility, closing findings or accepting risk.
 
-## Quick start
+## Explore the demo
 
-1. Create an empty GitHub repository and push this folder as its root.
-2. Run the label bootstrap script with a repository where you have write access:
+| Step | Resource |
+| --- | --- |
+| Understand the release decision and risks | [Risk map](docs/RISK-MAP.md) |
+| Pick an exploratory mission | [Charter library](docs/CHARTER-LIBRARY.md) |
+| Capture a finding | [Issue form](https://github.com/ludovicobesana/bug-bash-demo/issues/new?template=bug-bash-finding.yml) |
+| See an untriaged teaching example | [Backup A / issue #1](https://github.com/ludovicobesana/bug-bash-demo/issues/1) |
+| See a triaged teaching example | [Backup B / issue #2](https://github.com/ludovicobesana/bug-bash-demo/issues/2) |
+| Record a material decision | [Quality Decision Record](docs/DECISION-RECORD.md) |
+| Turn the checkout risk into engineering work | [Recovery acceptance contract](docs/CHECKOUT-RECOVERY.md) |
 
-   ```bash
-   ./scripts/bootstrap-labels.sh OWNER/REPOSITORY
-   ```
+Issues #1 and #2 intentionally represent the same observation at different stages. Do not interpret them as two independent product defects. Please do not close or edit these teaching fixtures during rehearsal.
 
-3. On GitHub, open **Issues → New issue → Bug Bash finding**.
-4. Submit the example from [docs/DEMO-SCENARIO.md](docs/DEMO-SCENARIO.md).
-5. Watch the `Triage new Bug Bash finding` workflow post its deliberately limited prompt.
-6. During triage, assign a finding type and an outcome label. Record material decisions using [docs/DECISION-RECORD.md](docs/DECISION-RECORD.md).
+## Run your own Bug Bash
 
-The form's automatic labels appear only after labels have been created in the target repository. GitHub does not create missing labels when a form is submitted.
+### Prerequisites
 
-## Five-minute live demo
+- Git, Bash, GitHub CLI (`gh`) and `jq` installed.
+- A GitHub account authenticated with `gh auth login` and write access to the target repository.
+- GitHub Issues and GitHub Actions enabled.
+- Permission to push workflows (the `workflow` scope for a classic personal access token, or equivalent permissions).
 
-| Time | Action | Point to make |
+### Setup
+
+Create a fork or copy this repository into a new GitHub repository, then clone your copy. Avoid running the demo against the upstream repository or a production issue tracker.
+
+```bash
+git clone https://github.com/OWNER/REPOSITORY.git
+cd REPOSITORY
+gh auth status
+bash scripts/bootstrap-labels.sh OWNER/REPOSITORY
+```
+
+Replace `OWNER/REPOSITORY` with your actual target. The bootstrap script creates or updates the demo labels, including their colours and descriptions. The Issue Form only applies labels that already exist.
+
+Ensure `.github/workflows/triage-bug-bash-finding.yml` is on the target's default branch. Open **Issues → New issue → Bug Bash finding**, submit the values from [the demo scenario](docs/DEMO-SCENARIO.md), then check the issue for the automated triage comment.
+
+### Prepare a live demonstration
+
+Optionally seed two backup findings in your own demo repository:
+
+```bash
+bash .claude/skills/setup-bug-bash-demo/scripts/create-backup-issues.sh OWNER/REPOSITORY
+```
+
+The script creates or reuses A (fresh finding) and B (triaged finding with a teaching decision record). Run setup sequentially, not from multiple terminals. Verify both links, labels and comments before a workshop. The [Claude Code setup skill](.claude/skills/setup-bug-bash-demo/SKILL.md) describes the same preparation workflow.
+
+## Five-minute workshop
+
+| Time | Action | Learning objective |
 | --- | --- | --- |
-| 0:00 | Show [the risk map](docs/RISK-MAP.md). | We start from uncertainty, not “everyone test the product.” |
-| 0:45 | Show [the charter library](docs/CHARTER-LIBRARY.md). | A charter gives direction without pre-deciding the experiment. |
-| 1:30 | Open the Bug Bash finding form. | A finding can be a risk, question, UX observation, or missing requirement - not only a defect. |
-| 2:30 | Submit the checkout recovery scenario. | Capture evidence while the participant is thinking; do not require a full Jira ticket. |
-| 3:15 | Open the automatic triage comment. | Automation helps preserve the question; a person still owns the decision. |
-| 4:00 | Apply an outcome label and fill a decision record. | The durable output may be code, a test, telemetry, design, a requirement, or accepted risk. |
-| 4:45 | Return to the risk map. | Production and triage update the next set of charters. |
+| 0:00 | Show the risk map | Start from uncertainty, not generic testing. |
+| 0:45 | Pick a charter | Guide exploration without prescribing every step. |
+| 1:30 | Open the finding form | A finding is not automatically a defect. |
+| 2:30 | Submit the checkout recovery scenario | Capture evidence before diagnosis. |
+| 3:15 | Show the triage comment | Automation preserves the question; humans own the decision. |
+| 4:00 | Review the decision record | Agree on durable protection, owner and review date. |
+| 4:45 | Revisit the risk map | Feed new knowledge into the next session. |
+
+Use the backup issues if Actions is slow. Do not use real payment details, credentials or customer data.
+
+## Finding lifecycle
+
+| Stage | Labels / action |
+| --- | --- |
+| Capture | `bug-bash`, `needs-triage` |
+| Investigate | Choose a `finding:*` label based on evidence |
+| Decide | Use `decision-needed` when a material decision remains |
+| Protect | Link implementation, tests, telemetry, design, requirements or documentation |
+| Review | Record owner, residual risk and review date; use `accepted-risk` only after human approval |
+
+Remove `needs-triage` only once triage is complete. A finding may be closed after evidence disproves it or the agreed follow-up is recorded; closure alone is not evidence of protection.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Missing automatic labels | Run the label bootstrap against the correct repository before submitting. |
+| No triage comment | Confirm Actions is enabled, the workflow is on the default branch, and the issue has `bug-bash`. Inspect `gh run list --repo OWNER/REPOSITORY`. |
+| HTTP 403 | Check repository permissions, token scopes and organization Actions policies. |
+| Backup script reports missing comments | Inspect the workflow run and the issue comments before presenting. |
+| Checkout cannot be launched | Expected: there is no frontend, backend, payment provider or sandbox in this repository. Use a fictional scenario or a separate test system. |
 
 ## Repository structure
 
 ```text
-.github/
-  ISSUE_TEMPLATE/
-    bug-bash-finding.yml        # Structured finding capture
-    config.yml                  # Template chooser configuration
-  workflows/
-    triage-bug-bash-finding.yml # Conservative triage prompt
-docs/
-  RISK-MAP.md
-  CHARTER-LIBRARY.md
-  DECISION-RECORD.md
-  DEMO-SCENARIO.md
-scripts/
-  bootstrap-labels.sh
+.github/ISSUE_TEMPLATE/    Finding form and chooser
+.github/workflows/         GitHub Actions automation
+.claude/skills/            Optional workshop setup skill
+docs/                      Risks, charters, decisions and acceptance contract
+scripts/                   Label bootstrap
 ```
 
-## What the workflow deliberately does not do
+## Contributing
 
-- It does not turn every finding into a bug.
-- It does not infer priority or severity from a form answer.
-- It does not assign an owner, close an issue, or accept residual risk.
-- It does not use finding text as shell input.
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Report infrastructure defects separately from teaching scenarios, include reproducible evidence, and keep changes narrowly scoped.
 
-Those are decision and accountability questions, not safe automation defaults.
+## References and further reading
 
-## Adapt it to a real product
-
-1. Replace the example risk map with a product-specific risk inventory.
-2. Use production incidents, support tickets, analytics, and observability as charter inputs.
-3. Keep charters focused on a risk and an intended learning outcome, rather than a list of clicks.
-4. Agree who participates in triage and who can accept residual risk.
-5. Review whether findings changed decisions or created durable protections. Do not rank a Bug Bash by bug count.
-
-## Sources
-
+- [Bug Bash Playbook](https://www.ludovicobesana.com/resources/bug-bash-playbook)
 - [GitHub Issue Form syntax](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms)
-- [GitHub Actions `issues` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+- [GitHub Actions events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
 - [GitHub Actions permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
 - [Managing labels](https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/managing-labels)
+- [Aaron Spencer's projects](https://www.aaronspencer.com/projects)
 
-The Bug Bash method in this demo is a teaching template. It must be adapted to the product, its users, the decision at stake, and the relevant safety, privacy, accessibility, and compliance constraints.
+## License
 
-https://www.aaronspencer.com/projects
-
+No license is currently declared in this repository. Check with the maintainer before redistributing or reusing the material outside permissions granted by GitHub's terms.
