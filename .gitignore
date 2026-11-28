@@ -2,3 +2,7 @@
 
 # Local speaker notes
 docs/SPEAKER-SCRIPT.md
+
+# Local Python test artifacts
+__pycache__/
+*.pyc

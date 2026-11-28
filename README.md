@@ -1,5 +1,9 @@
 # Bug Bash Demo
 
+[![Quality checks](https://github.com/ludovicobesana/bug-bash-demo/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/ludovicobesana/bug-bash-demo/actions/workflows/quality.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Releases](https://img.shields.io/github/v/release/ludovicobesana/bug-bash-demo)](https://github.com/ludovicobesana/bug-bash-demo/releases)
+
 A practical, decision-focused Bug Bash workflow using GitHub Issues, issue forms and GitHub Actions.
 
 **Start with the [Bug Bash Playbook by Ludovico Besana](https://www.ludovicobesana.com/resources/bug-bash-playbook).** It is the companion resource for this repository.
@@ -113,19 +117,22 @@ Remove `needs-triage` only once triage is complete. A finding may be closed afte
 .github/workflows/         GitHub Actions automation
 .claude/skills/            Optional workshop setup skill
 docs/                      Risks, charters, decisions and acceptance contract
-scripts/                   Label bootstrap
+scripts/                   Label bootstrap and triage automation
+tests/                     Deterministic regression tests
 ```
 
 ## Quality checks
 
-The companion automation PR ([#4](https://github.com/ludovicobesana/bug-bash-demo/pull/4)) adds the regression suite and CI. Once it is merged, run these commands locally from the repository root (requires Python 3, Bash and jq):
+Run these commands locally from the repository root (requires Python 3, Bash, jq, ShellCheck and actionlint):
 
 ```bash
 git ls-files -z '*.sh' | xargs -0 -n 1 bash -n
+git ls-files -z '*.sh' | xargs -0 shellcheck
+actionlint
 python3 -m unittest discover -s tests -v
 ```
 
-The regression tests use an isolated fake GitHub CLI, not a real repository or credentials. They cover repeated setup, pagination, duplicate markers, closed fixtures, missing triage comments and API read failures. The GitHub Actions quality workflow runs on pull requests and pushes to main. A separate smoke test in a disposable GitHub repository is still required to verify the actual issue-event integration.
+The regression tests use an isolated fake GitHub CLI, not a real repository or credentials. They cover repeated setup, pagination, duplicate markers, closed fixtures, missing triage comments and API read failures. The GitHub Actions quality workflow runs on pull requests and pushes to main. A real issue-event smoke test is documented in [issue #5](https://github.com/ludovicobesana/bug-bash-demo/issues/5). Repeat the full setup in a disposable repository before a workshop; mocked tests do not prove GitHub permissions or form rendering.
 
 ## Contributing
 
@@ -142,4 +149,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Report infrastructure defects separatel
 
 ## License
 
-No license is currently declared in this repository. Check with the maintainer before redistributing or reusing the material outside permissions granted by GitHub's terms.
+Released under the [MIT License](LICENSE). See [CHANGELOG.md](CHANGELOG.md) for version history and [SECURITY.md](SECURITY.md) for vulnerability reporting. Maintainers: see [release and repository settings](docs/MAINTENANCE.md).

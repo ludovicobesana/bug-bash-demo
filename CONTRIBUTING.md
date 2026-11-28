@@ -12,8 +12,8 @@ Issues #1 and #2 are permanent examples of different triage stages. Leave them i
 
 Fork the repository, create a focused branch and open a pull request. Explain the risk, the change, how you validated it and any remaining limitations. Link the relevant issue; use closing keywords only for actual resolved repository defects, not teaching fixtures.
 
-For changes to scripts and workflows, run Bash syntax checks and exercise setup in a disposable repository you control. Confirm labels, triage comments, repeated setup, and failure handling. Do not test against the upstream issue tracker.
+For changes to scripts and workflows, run the [quality checks](README.md#quality-checks) and exercise setup in a disposable repository you control. Confirm labels, triage comments, repeated setup, and failure handling. Do not test against the upstream issue tracker.
 
 For documentation changes, verify relative links and ensure fictional evidence is clearly identified. Avoid claims of payment correctness without a real implementation and reproducible evidence.
 
-No license is currently declared; confirm reuse permissions with the maintainer.
+Contributions are licensed under the repository's [MIT License](LICENSE). Report security issues through [SECURITY.md](SECURITY.md), not public issues.
