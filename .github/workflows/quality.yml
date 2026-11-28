@@ -18,6 +18,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Bash syntax
-        run: find scripts .claude/skills -type f -name '*.sh' -exec bash -n {} \;
+        shell: bash
+        run: git ls-files -z '*.sh' | xargs -0 -r -n 1 bash -n
       - name: Regression tests with fake GitHub CLI
         run: python3 -m unittest discover -s tests -v
