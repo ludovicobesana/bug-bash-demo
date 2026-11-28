@@ -116,6 +116,17 @@ docs/                      Risks, charters, decisions and acceptance contract
 scripts/                   Label bootstrap
 ```
 
+## Quality checks
+
+The companion automation PR ([#4](https://github.com/ludovicobesana/bug-bash-demo/pull/4)) adds the regression suite and CI. Once it is merged, run these commands locally from the repository root (requires Python 3, Bash and jq):
+
+```bash
+git ls-files -z '*.sh' | xargs -0 -n 1 bash -n
+python3 -m unittest discover -s tests -v
+```
+
+The regression tests use an isolated fake GitHub CLI, not a real repository or credentials. They cover repeated setup, pagination, duplicate markers, closed fixtures, missing triage comments and API read failures. The GitHub Actions quality workflow runs on pull requests and pushes to main. A separate smoke test in a disposable GitHub repository is still required to verify the actual issue-event integration.
+
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md). Report infrastructure defects separately from teaching scenarios, include reproducible evidence, and keep changes narrowly scoped.
