@@ -4,10 +4,13 @@ set -euo pipefail
 
 repository="${1:-}"
 
-if [[ -z "$repository" ]]; then
+if [[ ! "$repository" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$ ]]; then
 	echo 'Usage: ./scripts/bootstrap-labels.sh OWNER/REPOSITORY' >&2
 	exit 1
 fi
+
+command -v gh >/dev/null || { echo 'Missing dependency: gh' >&2; exit 1; }
+gh repo view "$repository" --json nameWithOwner >/dev/null
 
 create_label() {
 	local name="$1"

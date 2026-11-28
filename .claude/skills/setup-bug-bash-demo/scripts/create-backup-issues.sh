@@ -7,10 +7,15 @@ set -euo pipefail
 
 repository="${1:-}"
 
-if [[ -z "$repository" ]]; then
+if [[ ! "$repository" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$ ]]; then
 	echo 'Usage: create-backup-issues.sh OWNER/REPOSITORY' >&2
 	exit 1
 fi
+
+for dependency in gh jq; do
+	command -v "$dependency" >/dev/null || { echo "Missing dependency: $dependency" >&2; exit 1; }
+done
+gh repo view "$repository" --json nameWithOwner >/dev/null
 
 title='[Bug Bash] Second Pay possible while first payment result is unknown'
 
@@ -59,63 +64,75 @@ EOF
 
 find_issue() {
 	local marker="$1"
-
-	gh issue list --repo "$repository" --state all --label bug-bash --limit 100 \
-		--json number,body \
-		--jq "map(select(.body | contains(\"demo-backup:${marker}\"))) | .[0].number // empty"
+	gh api --paginate "repos/$repository/issues?state=all&labels=bug-bash&per_page=100" |
+		jq -cs --arg marker "<!-- demo-backup:$marker -->" '
+			[.[][] | select(.pull_request == null and ((.body // "") | contains($marker))) |
+			{number, state}]'
 }
 
 ensure_issue() {
 	local marker="$1"
-	shift
-	local number
-
-	number="$(find_issue "$marker")"
+	local matches number state url
+	matches="$(find_issue "$marker")" || return 1
+	if [[ "$(jq length <<< "$matches")" -gt 1 ]]; then
+		echo "Multiple backup issues for $marker; resolve duplicates manually." >&2
+		return 1
+	fi
+	number="$(jq -r '.[0].number // empty' <<< "$matches")"
+	state="$(jq -r '.[0].state // empty' <<< "$matches")"
 	if [[ -n "$number" ]]; then
-		echo "Reusing issue ${marker}: #${number}" >&2
+		if [[ "$state" == closed ]]; then
+			gh issue reopen "$number" --repo "$repository" >/dev/null || return 1
+		fi
+		echo "Reusing issue $marker: #$number" >&2
 	else
-		number="$(finding_body "$marker" | gh issue create --repo "$repository" \
-			--title "$title" --body-file - --label bug-bash --label needs-triage "$@" |
-			sed -E 's#.*/issues/([0-9]+).*#\1#')"
-		echo "Created issue ${marker}: #${number}" >&2
+		url="$(finding_body "$marker" | gh issue create --repo "$repository" \
+			--title "$title" --body-file - --label bug-bash --label needs-triage)" || return 1
+		if [[ ! "$url" =~ /issues/([0-9]+)$ ]]; then
+			echo "Unexpected issue URL: $url" >&2
+			return 1
+		fi
+		number="${BASH_REMATCH[1]}"
+		echo "Created issue $marker: #$number" >&2
 	fi
 	echo "$number"
 }
 
-wait_for_triage_comment() {
-	local number="$1"
-	local attempt
+get_comments() {
+	gh api --paginate "repos/$repository/issues/$1/comments?per_page=100" | jq -cs 'add // []'
+}
 
-	for attempt in $(seq 1 24); do
-		if gh api "repos/${repository}/issues/${number}/comments" \
-			--jq 'any(.[]; .body | contains("## Bug Bash triage"))' | grep -q true; then
+wait_for_triage_comment() {
+	local number="$1" attempt comments
+	for ((attempt = 1; attempt <= 24; attempt++)); do
+		comments="$(get_comments "$number")" || return 2
+		if jq -e 'any(.[]; .user.login == "github-actions[bot]" and ((.body // "") | startswith("## Bug Bash triage")))' <<< "$comments" >/dev/null; then
 			return 0
 		fi
-		sleep 5
+		if ((attempt < 24)); then sleep 5; fi
 	done
 	return 1
 }
 
+require_triage() {
+	if wait_for_triage_comment "$1"; then
+		echo "Triage comment present on #$1." >&2
+	else
+		echo "Could not verify triage comment on #$1. Inspect Actions and API access." >&2
+		return 1
+	fi
+}
+
 issue_a="$(ensure_issue A)"
-
-if wait_for_triage_comment "$issue_a"; then
-	echo "Triage comment present on #${issue_a}." >&2
-	triage_ok=true
-else
-	echo "No triage comment on #${issue_a} after 2 minutes. Check the workflow runs." >&2
-	triage_ok=false
-fi
-
+require_triage "$issue_a"
 issue_b="$(ensure_issue B)"
-
-# Keep the demo order on B: triage checklist first, then the decision record.
-wait_for_triage_comment "$issue_b" || echo "No triage comment on #${issue_b}; adding the decision record anyway." >&2
+require_triage "$issue_b"
 
 gh issue edit "$issue_b" --repo "$repository" \
 	--add-label 'finding:risk' --add-label 'decision-needed' --remove-label 'needs-triage' >/dev/null
 
-if ! gh api "repos/${repository}/issues/${issue_b}/comments" \
-	--jq 'any(.[]; .body | contains("Quality Decision Record"))' | grep -q true; then
+comments="$(get_comments "$issue_b")"
+if ! jq -e 'any(.[]; ((.body // "") | startswith("## Quality Decision Record")) and ((.body // "") | contains("Teaching example only.")))' <<< "$comments" >/dev/null; then
 	gh issue comment "$issue_b" --repo "$repository" --body-file - >/dev/null <<'EOF'
 ## Quality Decision Record
 
@@ -139,4 +156,4 @@ fi
 
 echo "ISSUE_A=https://github.com/${repository}/issues/${issue_a}"
 echo "ISSUE_B=https://github.com/${repository}/issues/${issue_b}"
-echo "TRIAGE_COMMENT_OK=${triage_ok}"
+echo "TRIAGE_COMMENT_OK=true"

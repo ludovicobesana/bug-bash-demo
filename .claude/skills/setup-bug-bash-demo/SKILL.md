@@ -16,7 +16,7 @@ Arguments: repository `$repo` (either `OWNER/REPO` or just `REPO`, in which case
 ## 0. Preflight
 
 1. Run `gh auth status`. If it fails, tell the user to run `gh auth login` and stop.
-2. Check that `git` and `jq` are installed.
+2. Check that `git`, `bash`, and `jq` are installed.
 3. Resolve the target:
    - If `$repo` is empty, ask the user for a repository name and suggest `bug-bash-demo`.
    - If `$repo` has no owner, prefix it with `gh api user --jq .login`.
@@ -27,8 +27,8 @@ Arguments: repository `$repo` (either `OWNER/REPO` or just `REPO`, in which case
 ## 1. Local git repository
 
 - If the working directory is not a git repository, run `git init -b main`.
-- Stage everything and commit if there are changes: `git add -A && git commit -m "chore: set up Bug Bash demo"`.
-- Before committing, check `git status` for anything that should not be published, such as `.env` files, secrets, or personal notes. If you find any, stop and ask.
+- Before staging or committing, inspect `git status --short` and the intended changes for secrets, personal notes and unrelated work. If found, stop and ask.
+- Stage only intended demo files and commit if needed.
 
 ## 2. GitHub repository
 
@@ -54,7 +54,7 @@ Run the bundled script:
 "${CLAUDE_SKILL_DIR}/scripts/create-backup-issues.sh" OWNER/REPO
 ```
 
-It is idempotent, so running it again reuses existing issues. It creates:
+Run sequentially in a dedicated demo repository. It reuses existing marked issues (reopening closed fixtures), fails on duplicate markers, and exits non-zero if either automated triage comment cannot be verified. It never closes findings. It creates:
 
 - **Issue A:** the demo finding, freshly submitted. The script waits up to about 2 minutes for the workflow's triage comment. This is the fallback if Actions is slow during the talk.
 - **Issue B:** the same finding, already triaged, with `finding:risk` and `decision-needed` applied and a filled decision record as a comment. This is what gets shown at minute 4:00.
