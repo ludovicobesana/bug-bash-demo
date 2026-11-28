@@ -2,34 +2,30 @@ name: Triage new Bug Bash finding
 
 on:
   issues:
-    types: [opened]
+    types: [opened, labeled]
 
 permissions:
   contents: read
   issues: write
 
+concurrency:
+  group: bug-bash-triage-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
 jobs:
   prompt-triage:
-    if: contains(github.event.issue.labels.*.name, 'bug-bash')
+    if: >-
+      (github.event.action == 'opened' && contains(github.event.issue.labels.*.name, 'bug-bash')) ||
+      (github.event.action == 'labeled' && github.event.label.name == 'bug-bash')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Post the triage prompt
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Post the triage prompt if missing
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           REPOSITORY: ${{ github.repository }}
-          TRIAGE_BODY: |
-            ## Bug Bash triage
-
-            This issue is a finding, not yet a verdict. During triage:
-
-            1. Confirm or reject the observation with the available evidence.
-            2. Identify the risk, affected journey, and missing oracle or requirement.
-            3. Decide the durable outcome: code, test, design, telemetry, monitoring, requirement, documentation, or accepted risk.
-            4. Name the owner and review date for any material decision.
-
-            Do not optimise this review for bug count. Optimise it for a clearer decision and stronger protection.
-        run: |
-          gh api --method POST \
-            "/repos/${REPOSITORY}/issues/${ISSUE_NUMBER}/comments" \
-            --raw-field body="$TRIAGE_BODY"
+        run: bash scripts/post-triage.sh "$REPOSITORY" "$ISSUE_NUMBER"
